@@ -1,0 +1,123 @@
+{
+  "entities": {
+    "Profile": {
+      "title": "Profile",
+      "description": "User profile and settings",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "name": { "type": "string" },
+        "avatarUrl": { "type": "string" },
+        "plan": { "type": "string", "enum": ["free", "creator", "pro"] },
+        "niches": { "type": "array", "items": { "type": "string" } },
+        "platforms": { "type": "array", "items": { "type": "string" } },
+        "postingFrequency": { "type": "string" },
+        "swipesToday": { "type": "number" },
+        "swipeResetDate": { "type": "string" },
+        "streakDays": { "type": "number" },
+        "lastActive": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "plan", "swipesToday", "streakDays"]
+    },
+    "SavedIdea": {
+      "title": "SavedIdea",
+      "description": "Content ideas saved by the user",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "hook": { "type": "string" },
+        "platform": { "type": "string" },
+        "format": { "type": "string" },
+        "duration": { "type": "string" },
+        "viralScore": { "type": "number" },
+        "competition": { "type": "string" },
+        "niche": { "type": "string" },
+        "scheduledDate": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "platform", "niche"]
+    },
+    "Script": {
+      "title": "Script",
+      "description": "Generated scripts for ideas",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "ideaId": { "type": "string" },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "platform": { "type": "string" },
+        "duration": { "type": "string" },
+        "niche": { "type": "string" },
+        "format": { "type": "string" },
+        "hook": { "type": "string" },
+        "intro": { "type": "string" },
+        "mainContent": { "type": "array", "items": { "type": "string" } },
+        "cta": { "type": "string" },
+        "hashtags": { "type": "array", "items": { "type": "string" } },
+        "thumbnailIdea": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "ideaId", "title"]
+    },
+    "ScriptVersion": {
+      "title": "ScriptVersion",
+      "description": "Saved versions of generated scripts",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "scriptId": { "type": "string" },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "platform": { "type": "string" },
+        "duration": { "type": "string" },
+        "niche": { "type": "string" },
+        "format": { "type": "string" },
+        "hook": { "type": "string" },
+        "intro": { "type": "string" },
+        "mainContent": { "type": "array", "items": { "type": "string" } },
+        "cta": { "type": "string" },
+        "hashtags": { "type": "array", "items": { "type": "string" } },
+        "thumbnailIdea": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "scriptId", "title"]
+    },
+    "SwipedIdea": {
+      "title": "SwipedIdea",
+      "description": "Log of swiped ideas to prevent duplicates",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "ideaHash": { "type": "string" },
+        "action": { "type": "string", "enum": ["skip", "save", "super"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "ideaHash", "action"]
+    }
+  },
+  "firestore": {
+    "/profiles/{userId}": {
+      "schema": { "$ref": "#/entities/Profile" },
+      "description": "User profiles"
+    },
+    "/saved_ideas/{ideaId}": {
+      "schema": { "$ref": "#/entities/SavedIdea" },
+      "description": "Saved content ideas"
+    },
+    "/scripts/{scriptId}": {
+      "schema": { "$ref": "#/entities/Script" },
+      "description": "Generated scripts"
+    },
+    "/script_versions/{versionId}": {
+      "schema": { "$ref": "#/entities/ScriptVersion" },
+      "description": "Saved versions of generated scripts"
+    },
+    "/swiped_ideas/{swipeId}": {
+      "schema": { "$ref": "#/entities/SwipedIdea" },
+      "description": "Log of swiped ideas"
+    }
+  }
+}

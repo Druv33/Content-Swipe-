@@ -1,0 +1,160 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+    function isDocOwner() {
+      return isAuthenticated() && request.auth.uid == resource.data.userId;
+    }
+    function uidUnchanged() {
+      return !('uid' in request.resource.data) || request.resource.data.uid == request.auth.uid;
+    }
+    function userIdUnchanged() {
+      return !('userId' in request.resource.data) || request.resource.data.userId == request.auth.uid;
+    }
+    function uidNotModified() {
+      return !('uid' in request.resource.data) || request.resource.data.uid == resource.data.uid;
+    }
+    function userIdNotModified() {
+      return !('userId' in request.resource.data) || request.resource.data.userId == resource.data.userId;
+    }
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+    function validStringLength(field, minLen, maxLen) {
+      return request.resource.data[field] is string &&
+        request.resource.data[field].size() >= minLen &&
+        request.resource.data[field].size() <= maxLen;
+    }
+    function isValidOptionalString(field, minLen, maxLen) {
+      return !(field in request.resource.data) ||
+             (request.resource.data[field] is string &&
+              request.resource.data[field].size() >= minLen &&
+              request.resource.data[field].size() <= maxLen);
+    }
+    function isValidList(listField, maxSize) {
+      return !(listField in request.resource.data) ||
+             (request.resource.data[listField] is list && request.resource.data[listField].size() <= maxSize);
+    }
+
+    // ===============================================================
+    // Domain Validators
+    // ===============================================================
+    function isValidProfile() {
+      return hasRequiredFields(['uid', 'plan', 'swipesToday', 'streakDays']) &&
+             uidUnchanged() &&
+             request.resource.data.plan in ['free', 'creator', 'pro'] &&
+             request.resource.data.swipesToday is number &&
+             request.resource.data.streakDays is number &&
+             isValidOptionalString('name', 0, 100) &&
+             isValidOptionalString('avatarUrl', 0, 1000) &&
+             isValidOptionalString('postingFrequency', 0, 50) &&
+             isValidOptionalString('swipeResetDate', 0, 50) &&
+             isValidOptionalString('lastActive', 0, 50) &&
+             isValidList('niches', 20) &&
+             isValidList('platforms', 20);
+    }
+
+    function isValidSavedIdea() {
+      return hasRequiredFields(['userId', 'title', 'platform', 'niche']) &&
+             userIdUnchanged() &&
+             validStringLength('title', 1, 1000) &&
+             validStringLength('platform', 1, 200) &&
+             validStringLength('niche', 1, 200) &&
+             isValidOptionalString('hook', 0, 5000) &&
+             isValidOptionalString('format', 0, 200) &&
+             isValidOptionalString('duration', 0, 200) &&
+             isValidOptionalString('competition', 0, 200) &&
+             isValidOptionalString('scheduledDate', 0, 100) &&
+             (!( 'viralScore' in request.resource.data ) || request.resource.data.viralScore is number);
+    }
+
+    function isValidScript() {
+      return hasRequiredFields(['userId', 'ideaId', 'title']) &&
+             userIdUnchanged() &&
+             validStringLength('ideaId', 1, 200) &&
+             validStringLength('title', 1, 1000) &&
+             isValidOptionalString('platform', 0, 200) &&
+             isValidOptionalString('description', 0, 5000) &&
+             isValidOptionalString('duration', 0, 200) &&
+             isValidOptionalString('niche', 0, 200) &&
+             isValidOptionalString('format', 0, 200) &&
+             isValidOptionalString('hook', 0, 5000) &&
+             isValidOptionalString('intro', 0, 10000) &&
+             isValidOptionalString('cta', 0, 5000) &&
+             isValidOptionalString('thumbnailIdea', 0, 5000) &&
+             isValidList('mainContent', 500) &&
+             isValidList('hashtags', 200);
+    }
+
+    function isValidSwipedIdea() {
+      return hasRequiredFields(['userId', 'ideaHash', 'action']) &&
+             userIdUnchanged() &&
+             validStringLength('ideaHash', 1, 1000) &&
+             request.resource.data.action in ['skip', 'save', 'super'];
+    }
+
+    function isValidScriptVersion() {
+      return hasRequiredFields(['scriptId', 'userId', 'title']) &&
+             userIdUnchanged() &&
+             validStringLength('scriptId', 1, 200) &&
+             validStringLength('title', 1, 1000) &&
+             isValidOptionalString('platform', 0, 200) &&
+             isValidOptionalString('description', 0, 5000) &&
+             isValidOptionalString('duration', 0, 200) &&
+             isValidOptionalString('niche', 0, 200) &&
+             isValidOptionalString('format', 0, 200) &&
+             isValidOptionalString('hook', 0, 5000) &&
+             isValidOptionalString('intro', 0, 10000) &&
+             isValidOptionalString('cta', 0, 5000) &&
+             isValidOptionalString('thumbnailIdea', 0, 5000) &&
+             isValidList('mainContent', 500) &&
+             isValidList('hashtags', 200);
+    }
+
+    // ===============================================================
+    // Rules
+    // ===============================================================
+    match /profiles/{userId} {
+      allow read: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidProfile();
+      allow update: if isOwner(userId) && isValidProfile() && uidNotModified();
+      allow delete: if isOwner(userId);
+    }
+
+    match /saved_ideas/{ideaId} {
+      allow read: if isDocOwner();
+      allow create: if isAuthenticated() && isValidSavedIdea();
+      allow update: if isDocOwner() && isValidSavedIdea() && userIdNotModified();
+      allow delete: if isDocOwner();
+    }
+
+    match /scripts/{scriptId} {
+      allow read: if isDocOwner();
+      allow create: if isAuthenticated() && isValidScript();
+      allow update: if isDocOwner() && isValidScript() && userIdNotModified();
+      allow delete: if isDocOwner();
+    }
+
+    match /script_versions/{versionId} {
+      allow read: if isDocOwner();
+      allow create: if isAuthenticated() && isValidScriptVersion();
+      allow update: if isDocOwner() && isValidScriptVersion() && userIdNotModified();
+      allow delete: if isDocOwner();
+    }
+
+    match /swiped_ideas/{swipeId} {
+      allow read: if isDocOwner();
+      allow create: if isAuthenticated() && isValidSwipedIdea();
+      allow update: if isDocOwner() && isValidSwipedIdea() && userIdNotModified();
+      allow delete: if isDocOwner();
+    }
+  }
+}
